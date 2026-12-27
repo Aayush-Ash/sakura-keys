@@ -150,6 +150,114 @@
   --char-correct: #fff6e2;
   --typo: #ff7f70;
 }
+[data-theme="kite"] {
+  --pink: #e8743c;
+  --pink-bright: #ffb46e;
+  --orange-bright: #ffd58a;
+  --key-dark: #5a2c1e;
+  --key-dark-2: #6d3726;
+  --muted: #dcc0a8;
+  --muted-dim: #b99d88;
+  --bg: #1d0f0b;
+  --line: #ffcf9a;
+  --glow: #ff9a4d;
+  --button-from: #c9512f;
+  --button-to: #a83c22;
+  --logo-from: #ffd58a;
+  --logo-mid: #fff6e2;
+  --logo-to: #ff9a66;
+  --opt-active: #ffd58a;
+  --opt-from: #c9512f;
+  --opt-to: #8a3420;
+  --panel-from: #3d2018;
+  --panel-to: #23120d;
+  --cap: #f7ead0;
+  --cap-dark: #f0c48e;
+  --cap-text: #4d2a1c;
+  --char-correct: #fff5e2;
+  --typo: #ff8a7a;
+}
+[data-theme="horizon"] {
+  --pink: #8f7bff;
+  --pink-bright: #c0b2ff;
+  --orange-bright: #ffd98a;
+  --key-dark: #241c5c;
+  --key-dark-2: #2f2674;
+  --muted: #b4acdf;
+  --muted-dim: #928abf;
+  --bg: #06041a;
+  --line: #b9a8ff;
+  --glow: #8a6cff;
+  --button-from: #7f66f0;
+  --button-to: #5638c4;
+  --logo-from: #c0b2ff;
+  --logo-mid: #fff;
+  --logo-to: #ffd98a;
+  --opt-active: #ffd98a;
+  --opt-from: #5b45c8;
+  --opt-to: #35258a;
+  --panel-from: #1a1448;
+  --panel-to: #0c0926;
+  --cap: #ece8fb;
+  --cap-dark: #b8aaf2;
+  --cap-text: #2a2160;
+  --char-correct: #f6f2ff;
+  --typo: #ff86a8;
+}
+[data-theme="canyon"] {
+  --pink: #e0793a;
+  --pink-bright: #ffb067;
+  --orange-bright: #ffd873;
+  --key-dark: #1c5a5c;
+  --key-dark-2: #237174;
+  --muted: #bcd0d2;
+  --muted-dim: #96aeb2;
+  --bg: #0a1f2c;
+  --line: #ffd9a0;
+  --glow: #4fd0c4;
+  --button-from: #c9622c;
+  --button-to: #a84a1c;
+  --logo-from: #7fe6d8;
+  --logo-mid: #fff8e6;
+  --logo-to: #ffb067;
+  --opt-active: #ffd873;
+  --opt-from: #2d8f8c;
+  --opt-to: #1b5f60;
+  --panel-from: #164050;
+  --panel-to: #0c2530;
+  --cap: #f3e6c8;
+  --cap-dark: #e2b987;
+  --cap-text: #1f4a50;
+  --char-correct: #fffaea;
+  --typo: #ff8f78;
+}
+[data-theme="tide"] {
+  --pink: #f08a6a;
+  --pink-bright: #ffb59a;
+  --orange-bright: #ffcf80;
+  --key-dark: #31407c;
+  --key-dark-2: #3c4e94;
+  --muted: #c6bce4;
+  --muted-dim: #a196c4;
+  --bg: #12102c;
+  --line: #ffc890;
+  --glow: #ffab5c;
+  --button-from: #cf5f4f;
+  --button-to: #ad4344;
+  --logo-from: #ffcf80;
+  --logo-mid: #fff4e8;
+  --logo-to: #c9a8ff;
+  --opt-active: #ffcf80;
+  --opt-from: #4c5fb0;
+  --opt-to: #323f80;
+  --panel-from: #2a2858;
+  --panel-to: #151432;
+  --cap: #fbeee2;
+  --cap-dark: #d9c4ee;
+  --cap-text: #35366e;
+  --char-correct: #fff6ec;
+  --typo: #ff8a94;
+}
 
 * {
   box-sizing: border-box;
@@ -191,11 +299,22 @@ body {
   filter: saturate(1.25) contrast(1.1) brightness(0.92);
   transform: translate(-50%, -50%);
 }
-.bg-scene {
+/* A little larger than the window, so that leaning never shows an edge. */
+.bg-world {
+  position: absolute;
+  inset: -12px;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.bg-world.ready {
+  opacity: 1;
+}
+.bg-world :is(img, canvas) {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
 }
 /* The server sends the Sakura video; hide it until a saved theme takes over. */
 [data-theme]:not([data-theme="sakura"]) .bg-video-wrap video {
@@ -221,7 +340,7 @@ body {
     );
 }
 
-/* The painted scenes stay bright at the edges; the words bring their own shade. */
+/* The worlds stay bright at the edges; the words bring their own shade. */
 [data-theme]:not([data-theme="sakura"]) .bg-video-wrap::after {
   background: linear-gradient(
     180deg,
@@ -367,6 +486,15 @@ header {
   border-radius: 999px;
   backdrop-filter: blur(8px);
 }
+[data-theme]:not([data-theme="sakura"])
+  :is(.config-group, .mobile-keyboard-note) {
+  color: color-mix(in srgb, var(--muted) 80%, #fff);
+  background: color-mix(in srgb, var(--bg) 58%, transparent);
+}
+[data-theme]:not([data-theme="sakura"])
+  .opt:not(.active):not(.pill-active):not(:hover) {
+  color: color-mix(in srgb, var(--muted) 80%, #fff);
+}
 .opt {
   display: flex;
   gap: 6px;
@@ -463,6 +591,12 @@ header {
   transition:
     filter 0.15s,
     transform 0.25s ease;
+}
+[data-theme]:not([data-theme="sakura"]) .words {
+  color: color-mix(in srgb, var(--muted) 72%, #fff);
+  text-shadow:
+    0 0 7px var(--bg),
+    0 1px 2px var(--bg);
 }
 .words.blurred {
   filter: blur(4px);
@@ -576,6 +710,22 @@ header {
 .result-panel .sub {
   font-size: 14px;
   color: var(--muted);
+}
+.result-panel .cheer {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--char-correct);
+  text-align: center;
+}
+.result-panel .best {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.result-panel .best.is-new {
+  font-weight: 700;
+  color: var(--orange-bright);
 }
 .result-panel button {
   padding: 10px 22px;
@@ -815,7 +965,7 @@ footer .name {
 }
 .settings-modal {
   position: relative;
-  width: 340px;
+  width: min(560px, 92vw);
   max-height: calc(100vh - 110px);
   padding: 18px 20px 20px;
   overflow-y: auto;
@@ -885,7 +1035,7 @@ footer .name {
 }
 .theme-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   gap: 8px;
   margin-bottom: 18px;
 }
@@ -911,6 +1061,13 @@ footer .name {
 .theme-card.active {
   border-color: var(--line);
   box-shadow: 0 0 14px color-mix(in srgb, var(--glow) 35%, transparent);
+}
+.theme-thumb {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: auto;
+  margin-bottom: 7px;
+  border-radius: 7px;
 }
 .theme-swatch {
   display: flex;

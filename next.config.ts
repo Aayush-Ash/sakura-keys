@@ -42,6 +42,7 @@ const nextConfig: NextConfig = {
       { source: "/bg-poster.jpg", headers: [immutableAsset] },
       { source: "/flower-icon.png", headers: [immutableAsset] },
       { source: "/leaf-icon.png", headers: [immutableAsset] },
+      { source: "/worlds/:path*", headers: [immutableAsset] },
       { source: "/sounds/:path*", headers: [immutableAsset] },
     ];
   },
@@ -52,6 +53,8 @@ const withSerwist = withSerwistInit({
   swDest: "public/sw.js",
   disable: process.env.NODE_ENV !== "production",
   reloadOnOnline: true,
+  // World pictures load when a theme is picked, not all at once on first visit.
+  globPublicPatterns: ["*", "!(worlds)/**/*"],
 });
 
 export default withSerwist(nextConfig);

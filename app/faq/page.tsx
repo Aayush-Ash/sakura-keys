@@ -35,7 +35,7 @@ const faqs: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How do I change the theme?",
-    a: "Click the theme button in the header (or press Ctrl/⌘ + K) and pick one: Sakura Night, Moonlit Blade, Comet Twilight, Neon Ronin or Grand Voyage. Your choice is saved in your browser.",
+    a: "Click the theme button in the header (or press Ctrl/⌘ + K) and pick one: Sakura Night, Moonlit Blade, Comet Twilight, Neon Ronin, Grand Voyage, Kite Town, Quiet Horizon, Sky Canyon or Lantern Tide. Your choice is saved in your browser.",
   },
   {
     q: "Can I move the 3D keyboard?",
@@ -43,7 +43,7 @@ const faqs: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Do I need an account?",
-    a: "No. SakuraKeys works entirely without an account. Your preferences (theme, sound, volume) are saved locally in your browser.",
+    a: "No. SakuraKeys works entirely without an account. Your preferences (theme, sound, volume) and best scores are saved locally in your browser.",
   },
   {
     q: "Does SakuraKeys work on mobile?",

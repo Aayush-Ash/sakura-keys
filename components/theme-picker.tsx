@@ -21,6 +21,15 @@ export function ThemePicker({ onSelect, theme }: ThemePickerProps) {
             onClick={() => onSelect(id)}
             type="button"
           >
+            {/* biome-ignore lint/performance/noImgElement: a tiny picture that is already the right size */}
+            <img
+              alt=""
+              className="theme-thumb"
+              height={135}
+              loading="lazy"
+              src={`/worlds/${id}-thumb.webp`}
+              width={240}
+            />
             <span aria-hidden="true" className="theme-swatch">
               {swatch.map((color) => (
                 <span key={color} style={{ background: color }} />

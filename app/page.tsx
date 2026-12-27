@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { Keyboard } from "@/components/keyboard";
+import { ResultPanel, type TestResult } from "@/components/result-panel";
 import { ThemeBackground } from "@/components/theme-background";
 import { ThemePicker } from "@/components/theme-picker";
 import { charToKeyIds, eventToKeyId } from "@/lib/keyboard-layout";
@@ -112,10 +113,7 @@ function countCorrectAndIncorrect(wordList: WordState[]) {
   return { correct, incorrect };
 }
 
-function computeResult(
-  wordList: WordState[],
-  elapsedMs: number
-): { wpm: number; accuracy: number; chars: number } {
+function computeResult(wordList: WordState[], elapsedMs: number): TestResult {
   const { correct, incorrect } = countCorrectAndIncorrect(wordList);
   const minutes = Math.max(elapsedMs / 1000 / 60, 1 / 60);
   const wpm = Math.round(correct / 5 / minutes) || 0;
@@ -143,11 +141,7 @@ export default function Page() {
   const [pressedKeys, setPressedKeys] = useState<Set<string>>(new Set());
   const [topLineIndex, setTopLineIndex] = useState(0);
   const [lineHeight, setLineHeight] = useState(0);
-  const [result, setResult] = useState<{
-    wpm: number;
-    accuracy: number;
-    chars: number;
-  } | null>(null);
+  const [result, setResult] = useState<TestResult | null>(null);
 
   const wordsRef = useRef<HTMLDivElement>(null);
   const wordLineIndexRef = useRef<number[]>([]);
@@ -865,15 +859,12 @@ export default function Page() {
           )}
 
           {result && (
-            <div aria-live="polite" className="result-panel">
-              <div className="big">{result.wpm} wpm</div>
-              <div className="sub">
-                {result.accuracy}% accuracy · {result.chars} characters
-              </div>
-              <button onClick={resetTest} type="button">
-                Try again
-              </button>
-            </div>
+            <ResultPanel
+              onRestart={resetTest}
+              result={result}
+              test={`${mode}-${duration}-${difficulty}`}
+              theme={theme}
+            />
           )}
         </div>
 

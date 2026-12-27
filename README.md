@@ -37,7 +37,8 @@ Whether you're practicing for competitive typing, improving your everyday typing
 | 🎹 **3D Keyboard**         | Interactive visual keyboard that responds to your keystrokes      |
 | 🔊 **Keyboard Sounds**     | Audio feedback designed to make typing feel more satisfying       |
 | 🌸 **Anime UI**            | Sakura/anime-inspired visual design throughout the experience     |
-| 🎨 **Themes**              | Five anime themes, each with its own animated scene and keycap set |
+| 🎨 **Themes**              | Nine anime-inspired worlds, each with its own scene, hero and keycap set |
+| 🎉 **Kind Results**         | A cheer, confetti and your personal best after every test         |
 | 📈 **Progress Tracking**   | Track your typing performance and improvement over time           |
 | 📱 **Responsive Design**   | Designed to work across different screen sizes                    |
 | 🎮 **Gamified Experience** | A more engaging alternative to conventional typing-test websites  |
@@ -59,17 +60,27 @@ The keyboard is a real WebGL scene built with [Three.js](https://threejs.org):
 
 ### Themes
 
-| Theme | Scene |
-| --- | --- |
-| 夜桜 Sakura Night | The original sakura video |
-| 月下の刃 Moonlit Blade | A swordsman under a full moon and wisteria |
-| 彗星の空 Comet Twilight | Two students watching a comet over a lake |
-| 電脳浪人 Neon Ronin | A ronin and a robot cat in a rainy neon city |
-| 大海原 Grand Voyage | A sailing ship at sunset |
+Eight worlds are 3D renders with a hero who moves in the wind, plus the original sakura video. Every hero is an original SakuraKeys character.
 
-To add one, extend `lib/themes.ts` (name and keyboard colors), `app/globals.css`
-(page colors), `lib/scenes/` (background) and `lib/keyboard-3d/artwork.ts`
-(emblem and spacebar art).
+| Theme | World | Who you'll meet |
+| --- | --- | --- |
+| 夜桜 Sakura Night | The original sakura video | |
+| 月下の刃 Moonlit Blade | A misty pine forest under a full moon and wisteria | **Akari**, who guards the night road, and Yuki the fox |
+| 彗星の空 Comet Twilight | A comet over a mountain lake | **Hoshi**, who has waited all year for tonight |
+| 電脳浪人 Neon Ronin | Rooftops in a rainy neon city | **Kage**, and Bit, a stray robot cat |
+| 大海原 Grand Voyage | A tall ship at sunset | **Captain Mio**, already looking for the next island |
+| 凧の町 Kite Town | Red roofs and an old aqueduct at golden hour | **Wren**, who delivers letters by wing |
+| 静寂の彼方 Quiet Horizon | A black hole above still water | **Io**, who keeps small planets in orbit |
+| 天空の峡谷 Sky Canyon | Stone towers under huge clouds | **Ren**, who trains with the wind |
+| 灯りの潮 Lantern Tide | Lantern boats at dusk | **Umi**, and Pon, a lamp spirit who follows her around |
+
+To add one:
+
+1. `lib/themes.ts`: name, keyboard colors and the cheers on the results screen
+2. `app/globals.css`: page colors
+3. `public/worlds/`: the picture, as `<id>-1280.webp`, `-1920.webp`, `-2560.webp` and `<id>-thumb.webp`
+4. `lib/worlds/`: the hero and everything that moves
+5. `lib/keyboard-3d/artwork.ts`: the emblem and spacebar art
 
 The keyboard makes it easier to:
 
@@ -77,6 +88,50 @@ The keyboard makes it easier to:
 * Understand keyboard positioning
 * Create a more immersive typing experience
 * Make the interface feel more game-like
+
+---
+
+## 💮 The Anime We Love
+
+SakuraKeys exists because of the people who write, draw and animate anime. Each world borrows a feeling from a series we love, then tells its own small story. If a theme makes you smile, go and enjoy the real thing.
+
+### 🌸 Sakura Night: *Naruto*
+
+Masashi Kishimoto's manga ran in *Weekly Shōnen Jump* from 1999 to 2014, with the anime made by Studio Pierrot. Naruto Uzumaki starts out as the loudest, loneliest kid in his village and simply refuses to give up on himself or on anyone else. It is a good story to remember on a day when your WPM will not move.
+
+### 🌙 Moonlit Blade: *Demon Slayer: Kimetsu no Yaiba*
+
+Koyoharu Gotouge's manga ran from 2016 to 2020, and studio ufotable's anime made its flowing sword techniques famous around the world. At its heart is Tanjiro Kamado, who is kind even to those he has to fight, and his sister Nezuko, who protects people in spite of everything.
+
+### ☄️ Comet Twilight: *Your Name.*
+
+Written and directed by Makoto Shinkai at CoMix Wave Films and released in 2016, with music by RADWIMPS. Taki and Mitsuha live far apart and keep waking up in each other's lives. Few films make an evening sky feel so much like missing someone.
+
+### 🌃 Neon Ronin: *Cyberpunk: Edgerunners*
+
+Studio Trigger's 2022 series, directed by Hiroyuki Imaishi and set in the world of CD Projekt Red's *Cyberpunk 2077*. David Martinez and Lucy chase a dream in a city that keeps charging them for it. Fast, loud, and surprisingly tender.
+
+### 🏴‍☠️ Grand Voyage: *One Piece*
+
+Eiichiro Oda has been drawing this adventure since 1997, and Toei Animation has been bringing it to television since 1999. Monkey D. Luffy and the Straw Hats sail for treasure, but what keeps people reading is the way the crew shows up for each other.
+
+### 🪁 Kite Town: *Attack on Titan*
+
+Hajime Isayama's manga ran from 2009 to 2021, animated first by Wit Studio and later by MAPPA. Eren, Mikasa and Armin grow up wondering what lies beyond their walls. Kite Town keeps the red roofs and the longing for open sky, and gives them a peaceful afternoon.
+
+### 🌌 Quiet Horizon: *Jujutsu Kaisen*
+
+Gege Akutami's manga ran from 2018 to 2024, with the anime made by MAPPA. Yuji Itadori, Megumi Fushiguro and Nobara Kugisaki learn sorcery under Satoru Gojo in a series with some of the most inventive fights in modern anime.
+
+### ⛰️ Sky Canyon: *Dragon Ball*
+
+Akira Toriyama's manga ran from 1984 to 1995, with the anime made by Toei Animation, and generations of artists learned from his clear, joyful drawing. Goku's gift is that he is always happy to meet someone stronger. Toriyama died in March 2024, and his work still makes people want to do one more round of training.
+
+### 🏮 Lantern Tide: *Spirited Away*
+
+Hayao Miyazaki's 2001 film from Studio Ghibli, with music by Joe Hisaishi, won the Academy Award for Best Animated Feature. Chihiro walks into a world of spirits as a frightened child and finds out, one task at a time, how brave she already was.
+
+> SakuraKeys is a fan-made project. It is not affiliated with or endorsed by the creators, studios or publishers named here, and all of those titles and characters belong to their owners. The heroes and rendered worlds in this app are original. Please support the official releases.
 
 ---
 

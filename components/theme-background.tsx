@@ -1,25 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { comet } from "@/lib/scenes/comet";
-import { moonblade } from "@/lib/scenes/moonblade";
-import { neon } from "@/lib/scenes/neon";
-import type { SceneArt, SceneFactory } from "@/lib/scenes/shared";
-import { voyage } from "@/lib/scenes/voyage";
+import { useEffect, useRef, useState } from "react";
 import type { ThemeId } from "@/lib/themes";
+import { cn } from "@/lib/utils";
+import { WORLDS, type WorldId } from "@/lib/worlds";
+import { cover, createActor, keepInView } from "@/lib/worlds/actor";
 
-type PaintedTheme = Exclude<ThemeId, "sakura">;
-
-const SCENES: Record<PaintedTheme, SceneFactory> = {
-  comet,
-  moonblade,
-  neon,
-  voyage,
-};
 const FRAME_MS = 1000 / 30;
 const MAX_PIXEL_RATIO = 1.5;
-// A still frame that shows every scene at a good moment.
-const POSTER_TIME = 1.2;
+// A still frame that shows every world at a good moment.
+const POSTER_TIME = 5.6;
+/** How far the world leans towards the pointer, in screen pixels. */
+const LEAN = 9;
 
 export function ThemeBackground({ theme }: { theme: ThemeId }) {
   return (
@@ -36,62 +28,113 @@ export function ThemeBackground({ theme }: { theme: ThemeId }) {
           <source src="/bg.mp4" type="video/mp4" />
         </video>
       ) : (
-        <PaintedScene key={theme} theme={theme} />
+        <World id={theme} key={theme} />
       )}
     </div>
   );
 }
 
-function PaintedScene({ theme }: { theme: PaintedTheme }) {
+function windAt(time: number) {
+  return Math.sin(time * 1.1) * 0.6 + Math.sin(time * 2.7 + 1) * 0.3;
+}
+
+function World({ id }: { id: WorldId }) {
+  const [ready, setReady] = useState(false);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
+    let current = true;
+    const show = () => {
+      if (current) {
+        setReady(true);
+      }
+    };
+    // Shown either way: without the picture, the moving parts still work.
+    imageRef.current?.decode().then(show, show);
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
+    const element = worldRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!(canvas && ctx)) {
+    if (!(canvas && ctx && element)) {
       return;
     }
-    const still = document.createElement("canvas");
+    const world = WORLDS[id]();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let art: SceneArt | null = null;
+    let view = cover(1, 1);
+    let cast: { draw: ReturnType<typeof createActor>; x: number }[] = [];
     let frame = 0;
     let last = 0;
+    const lean = { targetX: 0, targetY: 0, x: 0, y: 0 };
 
     function draw(time: number) {
-      if (ctx && art) {
-        ctx.drawImage(still, 0, 0);
-        art.moving(ctx, time);
+      if (!(canvas && ctx)) {
+        return;
+      }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.setTransform(view.scale, 0, 0, view.scale, view.left, view.top);
+      for (const effect of world.behind) {
+        effect(ctx, time);
+      }
+      const wind = windAt(time);
+      for (const actor of cast) {
+        // Actors stand closer, so they lean a little further than the world.
+        actor.draw(ctx, actor.x + lean.x * 0.5, wind, time);
+      }
+      for (const effect of world.front) {
+        effect(ctx, time);
       }
     }
     function layout() {
       const ratio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
-      const w = Math.round(window.innerWidth * ratio);
-      const h = Math.round(window.innerHeight * ratio);
+      const w = Math.round((canvas?.clientWidth ?? 0) * ratio);
+      const h = Math.round((canvas?.clientHeight ?? 0) * ratio);
       if (!(canvas && w && h) || (canvas.width === w && canvas.height === h)) {
         return;
       }
-      for (const target of [canvas, still]) {
-        target.width = w;
-        target.height = h;
-      }
-      const scale = Math.min(Math.max(w / 1600, h / 1000), (w / 1600) * 1.35);
-      art = SCENES[theme](w, h, scale);
-      const stillCtx = still.getContext("2d");
-      if (stillCtx) {
-        art.still(stillCtx);
-      }
+      canvas.width = w;
+      canvas.height = h;
+      view = cover(w, h);
+      cast = world.actors.map((actor) => ({
+        draw: createActor(actor, view.scale),
+        x: keepInView(actor.x, w, view.scale),
+      }));
       draw(reducedMotion.matches ? POSTER_TIME : performance.now() / 1000);
     }
     function tick(now: number) {
       frame = requestAnimationFrame(tick);
-      if (now - last >= FRAME_MS - 2) {
-        last = now;
-        draw(now / 1000);
+      if (now - last < FRAME_MS - 2) {
+        return;
+      }
+      last = now;
+      lean.x += (lean.targetX - lean.x) * 0.06;
+      lean.y += (lean.targetY - lean.y) * 0.06;
+      if (element) {
+        element.style.transform = `translate(${lean.x.toFixed(2)}px, ${lean.y.toFixed(2)}px)`;
+      }
+      draw(now / 1000);
+    }
+    function follow(e: PointerEvent) {
+      if (e.pointerType === "mouse") {
+        lean.targetX = (0.5 - e.clientX / window.innerWidth) * 2 * LEAN;
+        lean.targetY = (0.5 - e.clientY / window.innerHeight) * 2 * LEAN;
       }
     }
     function applyMotion() {
       cancelAnimationFrame(frame);
       if (reducedMotion.matches) {
+        lean.x = 0;
+        lean.y = 0;
+        if (element) {
+          element.style.transform = "";
+        }
         draw(POSTER_TIME);
       } else {
         frame = requestAnimationFrame(tick);
@@ -101,13 +144,31 @@ function PaintedScene({ theme }: { theme: PaintedTheme }) {
     layout();
     applyMotion();
     window.addEventListener("resize", layout);
+    window.addEventListener("pointermove", follow, { passive: true });
     reducedMotion.addEventListener("change", applyMotion);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", layout);
+      window.removeEventListener("pointermove", follow);
       reducedMotion.removeEventListener("change", applyMotion);
     };
-  }, [theme]);
+  }, [id]);
 
-  return <canvas className="bg-scene" ref={canvasRef} />;
+  return (
+    <div className={cn("bg-world", ready && "ready")} ref={worldRef}>
+      {/* biome-ignore lint/performance/noImgElement: already sized and compressed, and srcSet picks the width */}
+      <img
+        alt=""
+        decoding="async"
+        fetchPriority="high"
+        height={1440}
+        ref={imageRef}
+        sizes="max(100vw, 178vh)"
+        src={`/worlds/${id}-1920.webp`}
+        srcSet={`/worlds/${id}-1280.webp 1280w, /worlds/${id}-1920.webp 1920w, /worlds/${id}-2560.webp 2560w`}
+        width={2560}
+      />
+      <canvas ref={canvasRef} />
+    </div>
+  );
 }

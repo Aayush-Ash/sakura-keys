@@ -8,7 +8,7 @@ import "./globals.css";
 
 const SITE_NAME = "SakuraKeys";
 const DESCRIPTION =
-  "A Japanese/anime-themed typing test with realistic mechanical keyboard sounds, live WPM tracking, an interactive 3D keyboard, and five anime themes. Free, no account needed.";
+  "A Japanese/anime-themed typing test with realistic mechanical keyboard sounds, live WPM tracking, an interactive 3D keyboard, and nine anime-inspired themes. Free, no account needed.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
