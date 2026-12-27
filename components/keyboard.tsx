@@ -1,187 +1,165 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
+import type { KeyboardScene } from "@/lib/keyboard-3d/scene";
+import { KEYBOARD_ROWS, type KeySpec } from "@/lib/keyboard-layout";
+import type { ThemeId } from "@/lib/themes";
+import { useKeyboard3dPreference } from "@/lib/use-preferences";
 import { cn } from "@/lib/utils";
 
-interface KeySpec {
-  className?: string;
-  dataKey: string;
-  label: React.ReactNode;
-  mini?: React.ReactNode;
-}
-
-function key(
-  label: React.ReactNode,
-  dataKey: string,
-  className?: string,
-  mini?: React.ReactNode
-): KeySpec {
-  return { label, dataKey, className, mini };
-}
-
-const FLOWER_KEY = (
-  <Image
-    alt=""
-    className="key-flower"
-    height={22}
-    src="/flower-icon.png"
-    width={22}
-  />
-);
-const FLOWER_MINI = (
-  <Image
-    alt=""
-    className="mini-flower"
-    height={9}
-    src="/flower-icon.png"
-    width={9}
-  />
-);
-
-const ROWS: KeySpec[][] = [
-  [
-    key(FLOWER_KEY, "blossom-tl", "blossom"),
-    key("F1", "f1", "dark"),
-    key("F2", "f2", "dark"),
-    key("F3", "f3", "dark"),
-    key("F4", "f4", "dark"),
-    key("", "gap-1", "spacer"),
-    key("F5", "f5", "dark"),
-    key("F6", "f6", "dark"),
-    key("F7", "f7", "dark"),
-    key("F8", "f8", "dark"),
-    key("", "gap-2", "spacer"),
-    key("F9", "f9", "dark"),
-    key("F10", "f10", "dark"),
-    key("F11", "f11", "dark"),
-    key("F12", "f12", "dark"),
-    key(FLOWER_KEY, "blossom-tr", "blossom"),
-    key("", "gap-3", "spacer"),
-    key("Del", "delete", "dark"),
-  ],
-  [
-    key("~", "`", "dark", "`"),
-    key("1", "1", "", "!"),
-    key("2", "2", "", "@"),
-    key("3", "3", "", "#"),
-    key("4", "4", "", "$"),
-    key("5", "5", "", "%"),
-    key("6", "6", "", "^"),
-    key("7", "7", "", "&"),
-    key("8", "8", "", "*"),
-    key("9", "9", "", "("),
-    key("0", "0", "", ")"),
-    key("-", "-", "", "_"),
-    key("=", "=", "", "+"),
-    key("← Backspace", "backspace", "dark wide-backspace"),
-    key("", "gap-4", "spacer"),
-    key("PgUp", "pageup", "dark"),
-  ],
-  [
-    key("Tab", "tab", "dark wide-tab", FLOWER_MINI),
-    key("Q", "q"),
-    key("W", "w"),
-    key("E", "e"),
-    key("R", "r"),
-    key("T", "t"),
-    key("Y", "y"),
-    key("U", "u"),
-    key("I", "i"),
-    key("O", "o"),
-    key("P", "p"),
-    key("[", "["),
-    key("]", "]"),
-    key("", "gap-5", "spacer"),
-    key("PgDn", "pagedown", "dark"),
-  ],
-  [
-    key("Caps Lock", "capslock", "dark wide-caps", FLOWER_MINI),
-    key("A", "a"),
-    key("S", "s"),
-    key("D", "d"),
-    key("F", "f"),
-    key("G", "g"),
-    key("H", "h"),
-    key("J", "j"),
-    key("K", "k"),
-    key("L", "l"),
-    key(";", ";"),
-    key("'", "'"),
-    key("Enter", "enter", "accent wide-enter"),
-    key("", "gap-6", "spacer"),
-    key("Home", "home", "dark"),
-  ],
-  [
-    key("Shift", "shift", "dark wide-shift-l", "☁️"),
-    key("Z", "z"),
-    key("X", "x"),
-    key("C", "c"),
-    key("V", "v"),
-    key("B", "b"),
-    key("N", "n"),
-    key("M", "m"),
-    key(",", ","),
-    key(".", "."),
-    key("/", "/", "", "?"),
-    key("Shift", "shift", "dark wide-shift-r", FLOWER_MINI),
-    key("", "gap-7", "spacer"),
-    key("End", "end", "dark"),
-  ],
-  [
-    key("Ctrl", "control", "dark wide-ctrl"),
-    key("Win", "win", "dark wide-win"),
-    key("Alt", "alt", "dark wide-alt"),
-    key("SPACE", "space", "space-key-placeholder"),
-    key("Alt", "alt-r", "dark wide-alt"),
-    key("Fn", "fn", "dark wide-fn"),
-    key("Ctrl", "control-r", "dark wide-ctrl"),
-    key("", "gap-8", "spacer"),
-    key(FLOWER_KEY, "blossom-b1", "blossom"),
-    key(FLOWER_KEY, "blossom-b2", "blossom"),
-    key(FLOWER_KEY, "blossom-b3", "blossom"),
-  ],
-];
+const KEY_PX = 46;
+const GAP_PX = 6;
+// Matches the breakpoint in globals.css that hides the keyboard on phones.
+const VISIBLE_QUERY = "(min-width: 641px)";
 
 interface KeyboardProps {
-  activeKey: string | null;
-  pressedKeys: Set<string>;
+  nextKeys: readonly string[];
+  pressedKeys: ReadonlySet<string>;
+  theme: ThemeId;
 }
 
-export function Keyboard({ activeKey, pressedKeys }: KeyboardProps) {
+interface Keyboard3dProps extends KeyboardProps {
+  onUnavailable: () => void;
+}
+
+export function Keyboard(props: KeyboardProps) {
+  const { enabled } = useKeyboard3dPreference();
+  const [unavailable, setUnavailable] = useState(false);
+
   return (
-    <div className="kb-wrap">
-      <div className="keyboard">
-        {ROWS.map((row, rowIndex) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: static layout, order never changes
-          <div className="kb-row" key={rowIndex}>
-            {row.map((k) =>
-              k.className === "space-key-placeholder" ? (
-                <div
-                  className={cn(
-                    "space-key",
-                    activeKey === "space" && "active-next",
-                    pressedKeys.has("space") && "pressed"
-                  )}
-                  key={k.dataKey}
-                />
-              ) : (
-                <div
-                  className={cn(
-                    "key",
-                    k.className,
-                    activeKey === k.dataKey && "active-next",
-                    pressedKeys.has(k.dataKey) && "pressed"
-                  )}
-                  key={k.dataKey}
-                >
-                  {k.label}
-                  {k.mini && <div className="mini">{k.mini}</div>}
-                </div>
-              )
-            )}
-          </div>
-        ))}
-      </div>
+    <div aria-hidden="true" className="kb-wrap">
+      {enabled && !unavailable ? (
+        <Keyboard3d {...props} onUnavailable={() => setUnavailable(true)} />
+      ) : (
+        <FlatKeyboard {...props} />
+      )}
+    </div>
+  );
+}
+
+function Keyboard3d({
+  nextKeys,
+  onUnavailable,
+  pressedKeys,
+  theme,
+}: Keyboard3dProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const onUnavailableRef = useRef(onUnavailable);
+  const [scene, setScene] = useState<KeyboardScene | null>(null);
+
+  useEffect(() => {
+    onUnavailableRef.current = onUnavailable;
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) {
+      return;
+    }
+    const visible = window.matchMedia(VISIBLE_QUERY);
+    let cancelled = false;
+    let started = false;
+    let created: KeyboardScene | null = null;
+
+    // three.js is large, so load it only where the keyboard is shown.
+    async function start() {
+      if (started || !visible.matches) {
+        return;
+      }
+      started = true;
+      try {
+        const module = await import("@/lib/keyboard-3d/scene");
+        if (!cancelled && canvas) {
+          created = new module.KeyboardScene(canvas);
+          setScene(created);
+        }
+      } catch {
+        // No WebGL, or the chunk failed to load: show the flat keyboard.
+        if (!cancelled) {
+          onUnavailableRef.current();
+        }
+      }
+    }
+    function onContextLost() {
+      if (!cancelled) {
+        onUnavailableRef.current();
+      }
+    }
+
+    start();
+    visible.addEventListener("change", start);
+    canvas.addEventListener("webglcontextlost", onContextLost);
+    return () => {
+      cancelled = true;
+      visible.removeEventListener("change", start);
+      canvas.removeEventListener("webglcontextlost", onContextLost);
+      created?.dispose();
+      setScene(null);
+    };
+  }, []);
+
+  useEffect(() => scene?.setTheme(theme), [scene, theme]);
+  useEffect(() => scene?.setPressed(pressedKeys), [scene, pressedKeys]);
+  useEffect(() => scene?.setNext(nextKeys), [scene, nextKeys]);
+
+  return (
+    <canvas
+      className={cn("keyboard-3d", scene && "ready")}
+      ref={canvasRef}
+      title="Drag to rotate, double-click to reset"
+    />
+  );
+}
+
+function FlatKeyboard({ nextKeys, pressedKeys }: KeyboardProps) {
+  return (
+    <div className="keyboard">
+      {KEYBOARD_ROWS.map((row, rowIndex) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: static layout, order never changes
+        <div className="kb-row" key={rowIndex}>
+          {row.map((item, itemIndex) =>
+            typeof item === "number" ? (
+              <div
+                // biome-ignore lint/suspicious/noArrayIndexKey: static layout, order never changes
+                key={itemIndex}
+                style={{ width: item * (KEY_PX + GAP_PX) - GAP_PX }}
+              />
+            ) : (
+              <FlatKey
+                isNext={nextKeys.includes(item.id)}
+                isPressed={pressedKeys.has(item.id)}
+                key={item.id}
+                spec={item}
+              />
+            )
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FlatKey({
+  isNext,
+  isPressed,
+  spec,
+}: {
+  isNext: boolean;
+  isPressed: boolean;
+  spec: KeySpec;
+}) {
+  return (
+    <div
+      className={cn(
+        "key",
+        spec.variant,
+        isNext && "active-next",
+        isPressed && "pressed"
+      )}
+      style={{ width: spec.width * (KEY_PX + GAP_PX) - GAP_PX }}
+    >
+      {spec.variant === "novelty" ? "✦" : spec.label}
+      {spec.shifted && <div className="mini">{spec.shifted}</div>}
     </div>
   );
 }

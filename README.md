@@ -37,7 +37,7 @@ Whether you're practicing for competitive typing, improving your everyday typing
 | 🎹 **3D Keyboard**         | Interactive visual keyboard that responds to your keystrokes      |
 | 🔊 **Keyboard Sounds**     | Audio feedback designed to make typing feel more satisfying       |
 | 🌸 **Anime UI**            | Sakura/anime-inspired visual design throughout the experience     |
-| 🎨 **Themes**              | Aesthetic visual elements designed around the SakuraKeys identity |
+| 🎨 **Themes**              | Five anime themes, each with its own animated scene and keycap set |
 | 📈 **Progress Tracking**   | Track your typing performance and improvement over time           |
 | 📱 **Responsive Design**   | Designed to work across different screen sizes                    |
 | 🎮 **Gamified Experience** | A more engaging alternative to conventional typing-test websites  |
@@ -50,7 +50,28 @@ One of the main visual elements of SakuraKeys is its **interactive 3D keyboard**
 
 Instead of displaying a traditional flat keyboard, SakuraKeys uses a more immersive keyboard interface where keys visually react as the user types.
 
-This makes it easier to:
+The keyboard is a real WebGL scene built with [Three.js](https://threejs.org):
+
+* Keys travel down while you hold them, with a light ripple and flying petals
+* The next key to press glows, including Shift when you need it
+* Drag to rotate it, double-click to reset the view
+* It only renders while something moves, and falls back to a flat CSS keyboard without WebGL
+
+### Themes
+
+| Theme | Scene |
+| --- | --- |
+| 夜桜 Sakura Night | The original sakura video |
+| 月下の刃 Moonlit Blade | A swordsman under a full moon and wisteria |
+| 彗星の空 Comet Twilight | Two students watching a comet over a lake |
+| 電脳浪人 Neon Ronin | A ronin and a robot cat in a rainy neon city |
+| 大海原 Grand Voyage | A sailing ship at sunset |
+
+To add one, extend `lib/themes.ts` (name and keyboard colors), `app/globals.css`
+(page colors), `lib/scenes/` (background) and `lib/keyboard-3d/artwork.ts`
+(emblem and spacebar art).
+
+The keyboard makes it easier to:
 
 * Visually follow your keystrokes
 * Understand keyboard positioning

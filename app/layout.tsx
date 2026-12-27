@@ -3,11 +3,12 @@ import type { ReactNode } from "react";
 import { AnalyticsGate } from "@/components/analytics-gate";
 import { CookieConsent } from "@/components/cookie-consent";
 import { env } from "@/lib/env";
+import { THEME_INIT_SCRIPT } from "@/lib/themes";
 import "./globals.css";
 
 const SITE_NAME = "SakuraKeys";
 const DESCRIPTION =
-  "A Japanese/anime-themed typing test with realistic mechanical keyboard sounds, live WPM tracking, and an interactive on-screen keyboard. Free, no account needed.";
+  "A Japanese/anime-themed typing test with realistic mechanical keyboard sounds, live WPM tracking, an interactive 3D keyboard, and five anime themes. Free, no account needed.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
@@ -65,8 +66,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <a className="skip-link" href="#main-content">
           Skip to typing test
         </a>

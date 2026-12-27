@@ -12,6 +12,11 @@ import {
   useState,
 } from "react";
 import { Keyboard } from "@/components/keyboard";
+import { ThemeBackground } from "@/components/theme-background";
+import { ThemePicker } from "@/components/theme-picker";
+import { charToKeyIds, eventToKeyId } from "@/lib/keyboard-layout";
+import { THEMES } from "@/lib/themes";
+import { useKeyboard3dPreference, useTheme } from "@/lib/use-preferences";
 import { useTypingSound } from "@/lib/use-typing-sound";
 import { cn } from "@/lib/utils";
 import { buildWordList, type Difficulty } from "@/lib/words";
@@ -23,6 +28,10 @@ interface CharState {
   status: CharStatus;
 }
 type WordState = CharState[];
+
+// Long enough to see a key move, even on a very quick tap.
+const MIN_PRESS_MS = 80;
+const NO_KEYS: readonly string[] = [];
 
 const DURATIONS = [15, 30, 60, 120] as const;
 const IGNORE_KEYS = new Set([
@@ -168,15 +177,57 @@ export default function Page() {
   const { audioOn, setAudioOn, volume, setVolume, playKeySound, unlockAudio } =
     useTypingSound();
 
-  const flashKey = useCallback((dataKey: string) => {
-    setPressedKeys((prev) => new Set(prev).add(dataKey));
-    setTimeout(() => {
-      setPressedKeys((prev) => {
-        const next = new Set(prev);
-        next.delete(dataKey);
-        return next;
-      });
-    }, 90);
+  const { theme, setTheme } = useTheme();
+  const { enabled: keyboard3d, setEnabled: setKeyboard3d } =
+    useKeyboard3dPreference();
+
+  // ---- keys held down on the drawn keyboard ----
+  const heldKeysRef = useRef(new Map<string, { id: string; since: number }>());
+
+  const releaseKey = useCallback((code: string) => {
+    const held = heldKeysRef.current.get(code);
+    if (!held) {
+      return;
+    }
+    heldKeysRef.current.delete(code);
+    const remaining = held.since + MIN_PRESS_MS - performance.now();
+    setTimeout(
+      () => {
+        const stillHeld = [...heldKeysRef.current.values()].some(
+          (other) => other.id === held.id
+        );
+        if (stillHeld) {
+          return;
+        }
+        setPressedKeys((prev) => {
+          const next = new Set(prev);
+          next.delete(held.id);
+          return next;
+        });
+      },
+      Math.max(0, remaining)
+    );
+  }, []);
+
+  const pressKey = useCallback(
+    (e: KeyboardEvent) => {
+      const id = eventToKeyId(e);
+      if (!id || heldKeysRef.current.has(e.code)) {
+        return;
+      }
+      heldKeysRef.current.set(e.code, { id, since: performance.now() });
+      setPressedKeys((prev) => new Set(prev).add(id));
+      if (e.key === "CapsLock") {
+        // macOS sends no keyup when Caps Lock turns on.
+        releaseKey(e.code);
+      }
+    },
+    [releaseKey]
+  );
+
+  const releaseAllKeys = useCallback(() => {
+    heldKeysRef.current.clear();
+    setPressedKeys(new Set());
   }, []);
 
   const genWords = useCallback(
@@ -359,12 +410,10 @@ export default function Page() {
         tabHeldRef.current = true;
         e.preventDefault();
         playKeySound("tab");
-        flashKey("tab");
         return true;
       }
       if (e.key === "Enter") {
         playKeySound("enter");
-        flashKey("enter");
         if (tabHeldRef.current) {
           resetTest();
         }
@@ -372,12 +421,11 @@ export default function Page() {
       }
       if (e.key === "Shift") {
         playKeySound("shift");
-        flashKey("shift");
         return true;
       }
       return false;
     },
-    [playKeySound, flashKey, resetTest]
+    [playKeySound, resetTest]
   );
 
   const handleTypingKey = useCallback(
@@ -397,7 +445,6 @@ export default function Page() {
       }
       setKeystrokes((k) => k + 1);
       playKeySound(keySoundCategory(e.key));
-      flashKey(e.key === " " ? "space" : e.key.toLowerCase());
       if (e.key === "Backspace") {
         handleBackspace();
       } else if (e.key === " ") {
@@ -406,18 +453,12 @@ export default function Page() {
         handleChar(e.key);
       }
     },
-    [
-      startTest,
-      playKeySound,
-      flashKey,
-      handleBackspace,
-      handleSpace,
-      handleChar,
-    ]
+    [startTest, playKeySound, handleBackspace, handleSpace, handleChar]
   );
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
+      pressKey(e);
       if (handleGlobalShortcut(e)) {
         return;
       }
@@ -439,14 +480,29 @@ export default function Page() {
       if (e.key === "Tab") {
         tabHeldRef.current = false;
       }
+      if (e.key === "Meta") {
+        // macOS drops the keyup of anything released while Cmd is down.
+        releaseAllKeys();
+      } else {
+        releaseKey(e.code);
+      }
     }
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", releaseAllKeys);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
       document.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", releaseAllKeys);
     };
-  }, [handleGlobalShortcut, handleSpecialKey, handleTypingKey]);
+  }, [
+    handleGlobalShortcut,
+    handleSpecialKey,
+    handleTypingKey,
+    pressKey,
+    releaseAllKeys,
+    releaseKey,
+  ]);
 
   // ---- 3-line scroll window ----
   // biome-ignore lint/correctness/useExhaustiveDependencies: must re-measure whenever the rendered word list changes, even though the effect reads the DOM (via ref) rather than `words` directly
@@ -487,15 +543,13 @@ export default function Page() {
     }
   }, [wordIndex, topLineIndex]);
 
-  // ---- active key (next expected char) for keyboard highlight ----
-  const activeKey = useMemo(() => {
-    const word = words[wordIndex];
-    if (!word) {
-      return "space";
+  // ---- keys for the next expected character, highlighted on the keyboard ----
+  const nextKeys = useMemo(() => {
+    if (finished) {
+      return NO_KEYS;
     }
-    const charEntry = word[charIndex];
-    return charEntry ? charEntry.ch.toLowerCase() : "space";
-  }, [words, wordIndex, charIndex]);
+    return charToKeyIds(words[wordIndex]?.[charIndex]?.ch ?? " ");
+  }, [finished, words, wordIndex, charIndex]);
 
   function selectMode(m: Mode) {
     setMode(m);
@@ -503,18 +557,7 @@ export default function Page() {
 
   return (
     <>
-      <div className="bg-video-wrap">
-        <video
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster="/bg-poster.jpg"
-          preload="auto"
-        >
-          <source src="/bg.mp4" type="video/mp4" />
-        </video>
-      </div>
+      <ThemeBackground theme={theme} />
 
       <main className="app" id="main-content">
         <header>
@@ -570,6 +613,14 @@ export default function Page() {
               <span className="audio-icon">{audioOn ? "🔊" : "🔇"}</span> Audio
             </button>
             <button
+              aria-label={`Theme: ${THEMES[theme].name}. Change theme`}
+              className="pill-btn"
+              onClick={() => setSettingsOpen((o) => !o)}
+              type="button"
+            >
+              🎨 <span className="theme-btn-name">{THEMES[theme].name}</span>
+            </button>
+            <button
               className="pill-btn"
               onClick={() => setSettingsOpen((o) => !o)}
               type="button"
@@ -604,6 +655,20 @@ export default function Page() {
                   type="button"
                 >
                   ✕
+                </button>
+              </div>
+              <div className="settings-section-label">Theme</div>
+              <ThemePicker onSelect={setTheme} theme={theme} />
+              <div className="settings-row">
+                <span className="settings-row-label">3D keyboard</span>
+                <button
+                  aria-label="Toggle 3D keyboard"
+                  aria-pressed={keyboard3d}
+                  className={cn("toggle-switch", keyboard3d && "on")}
+                  onClick={() => setKeyboard3d(!keyboard3d)}
+                  type="button"
+                >
+                  <span className="toggle-knob" />
                 </button>
               </div>
               <div className="settings-section-label">Sound</div>
@@ -770,13 +835,15 @@ export default function Page() {
 
           {!result && showFocusHint && (
             <div className="focus-hint">
-              <Image
-                alt=""
-                className="leaf-icon"
-                height={34}
-                src="/leaf-icon.png"
-                width={56}
-              />
+              {theme === "sakura" && (
+                <Image
+                  alt=""
+                  className="leaf-icon"
+                  height={34}
+                  src="/leaf-icon.png"
+                  width={56}
+                />
+              )}
               <div className="txt">
                 <span>🖱</span> Click or press any key to focus
               </div>
@@ -810,7 +877,7 @@ export default function Page() {
           )}
         </div>
 
-        <Keyboard activeKey={activeKey} pressedKeys={pressedKeys} />
+        <Keyboard nextKeys={nextKeys} pressedKeys={pressedKeys} theme={theme} />
         <p className="mobile-keyboard-note">
           ⌨️ SakuraKeys needs a physical or Bluetooth keyboard to type — the
           on-screen keyboard is hidden here since it needs more room than a
